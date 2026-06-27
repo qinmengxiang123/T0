@@ -1,0 +1,63 @@
+/**
+ * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
+ * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
+ */
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+
+/**
+ * Import the modules used in this configuration.
+ */
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const GPIO2  = GPIO.addInstance();
+const QEI    = scripting.addModule("/ti/driverlib/QEI", {}, false);
+const QEI1   = QEI.addInstance();
+const PWM    = scripting.addModule("/ti/driverlib/PWM", {}, false);
+const PWM1   = PWM.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+
+/**
+ * Write custom configuration values to the imported modules.
+ */
+
+/* LED指示灯配置 - PA0 */
+GPIO1.$name                          = "GPIO_LEDS";
+GPIO1.associatedPins[0].$name        = "USER_LED_1";
+GPIO1.associatedPins[0].initialValue = "SET";
+GPIO1.associatedPins[0].pin.$assign  = "PA0";
+
+/* 按键输入配置 - PA1 (低电平有效) */
+GPIO2.$name                          = "GPIO_BUTTONS";
+GPIO2.associatedPins[0].$name        = "USER_BUTTON_1";
+GPIO2.associatedPins[0].pin.$assign  = "PA1";
+GPIO2.associatedPins[0].pull         = "Pull Up";
+
+const Board = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+/* QEI编码器接口配置 - TIMG8 */
+QEI1.$name                      = "QEI_0";
+QEI1.interrupts                 = ["DC_EVENT"];
+QEI1.peripheral.$assign         = "TIMG8";
+QEI1.peripheral.ccp0Pin.$assign = "PA29";
+QEI1.peripheral.ccp1Pin.$assign = "PA30";
+
+/* PWM电机驱动配置 - TIMA0 (带死区) */
+PWM1.$name                      = "PWM_0";
+PWM1.peripheral.$assign         = "TIMA0";
+PWM1.timerMode                  = "Center Aligned";
+PWM1.clockConfig                = "BUSCLK";
+PWM1.clockDivider               = "256";
+PWM1.period                     = 100000;
+PWM1.deadTimeEnable             = true;
+PWM1.deadTimeInsertOn           = "Both Edges";
+PWM1.deadTimeValue              = 200;
+PWM1.peripheral.ccp0Pin.$assign  = "PA8";
+PWM1.peripheral.ccp0ComplementPin.$assign = "PA22";
+PWM1.peripheral.ccp1Pin.$assign  = "PB9";
+PWM1.peripheral.ccp1ComplementPin.$assign = "PA25";
+
+SYSCTL.EXCLKSource = "LFCLK";
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.clockTreeEn  = true;

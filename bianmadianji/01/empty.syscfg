@@ -1,0 +1,68 @@
+/**
+ * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
+ * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
+ */
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+
+/**
+ * Import the modules used in this configuration.
+ */
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const GPIO2  = GPIO.addInstance();
+const PWM    = scripting.addModule("/ti/driverlib/PWM", {}, false);
+const PWM1   = PWM.addInstance();
+const QEI    = scripting.addModule("/ti/driverlib/QEI", {}, false);
+const QEI1   = QEI.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+/**
+ * Write custom configuration values to the imported modules.
+ */
+
+/* GPIO1: PA2 - 电机方向控制 (MOTOR_DIR) */
+GPIO1.$name                       = "MOTOR_DIR";
+GPIO1.associatedPins[0].$name     = "DIR";
+GPIO1.associatedPins[0].initialValue = "SET";
+GPIO1.associatedPins[0].pin.$assign  = "PA2";
+
+/* GPIO2: PA3 - 电机使能 (MOTOR_EN) */
+GPIO2.$name                       = "MOTOR_EN";
+GPIO2.associatedPins[0].$name     = "EN";
+GPIO2.associatedPins[0].initialValue = "CLEARED";
+GPIO2.associatedPins[0].pin.$assign  = "PA3";
+
+/*
+ * PWM_0: TIMA0, 死区模式, 10kHz
+ * PA0 -> CCP0 (主输出), PA1 -> CCP1 (互补输出)
+ * 频率 = BUSCLK / (clockPrescale * 2 * timerCount)
+ *       = 32MHz / (1 * 2 * 1600) = 10kHz
+ */
+PWM1.$name                       = "PWM_0";
+PWM1.clockPrescale               = 1;
+PWM1.timerCount                  = 1600;
+PWM1.deadBandEn                  = true;
+PWM1.dbRiseDelayTimerCount       = 32;
+PWM1.dbFallDelayTimerCount       = 32;
+PWM1.ccIndexCmpl                 = [0, 1];
+PWM1.peripheral.$assign          = "TIMA0";
+PWM1.peripheral.ccp0Pin.$assign  = "PA0";
+PWM1.peripheral.ccp1Pin.$assign  = "PA1";
+PWM1.PWM_CHANNEL_0.$name         = "PWMC0";
+PWM1.PWM_CHANNEL_0.dutyCycle     = 0;
+PWM1.PWM_CHANNEL_1.$name         = "PWMC1";
+PWM1.PWM_CHANNEL_1.dutyCycle     = 0;
+
+/*
+ * QEI_0: TIMG0, 正交编码器 4x
+ * PB0 -> 编码器 A 相, PB1 -> 编码器 B 相
+ */
+QEI1.$name                       = "QEI_0";
+QEI1.peripheral.$assign          = "TIMG8";
+QEI1.peripheral.ccp0Pin.$assign  = "PA29";
+QEI1.peripheral.ccp1Pin.$assign  = "PA30";
+
+SYSCTL.forceDefaultClkConfig = true;

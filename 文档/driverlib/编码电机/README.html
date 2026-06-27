@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" xml:lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Encoder Motor Control - MSPM0G3507</title>
+<style>
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+h1 {
+    color: #0066cc;
+    border-bottom: 2px solid #0066cc;
+    padding-bottom: 10px;
+}
+h2 {
+    color: #0055aa;
+    margin-top: 30px;
+    border-left: 4px solid #0055aa;
+    padding-left: 10px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+th, td {
+    border: 1px solid #ddd;
+    padding: 12px;
+    text-align: left;
+}
+th {
+    background-color: #f8f9fa;
+    font-weight: bold;
+    color: #333;
+}
+tr:nth-child(even) {
+    background-color: #f8f9fa;
+}
+tr:hover {
+    background-color: #e9ecef;
+}
+code {
+    background-color: #f4f4f4;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Courier New', monospace;
+    color: #c7254e;
+}
+pre {
+    background-color: #282c34;
+    color: #abb2bf;
+    padding: 15px;
+    border-radius: 5px;
+    overflow-x: auto;
+    font-size: 14px;
+}
+.note {
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 10px 15px;
+    margin: 20px 0;
+}
+.warning {
+    background-color: #f8d7da;
+    border-left: 4px solid #dc3545;
+    padding: 10px 15px;
+    margin: 20px 0;
+}
+.success {
+    background-color: #d4edda;
+    border-left: 4px solid #28a745;
+    padding: 10px 15px;
+    margin: 20px 0;
+}
+ul {
+    list-style-type: none;
+    padding-left: 0;
+}
+ul li:before {
+    content: "✓ ";
+    color: #28a745;
+    font-weight: bold;
+    margin-right: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 Encoder Motor Control System</h1>
+<p><strong>MSPM0G3507</strong> | <strong>QEI + PWM + GPIO</strong> | <strong>Complete Closed-Loop Control</strong></p>
+
+<div class="success">
+<strong>✅ Features:</strong> Quadrature Encoder Interface (QEI) for position feedback + PWM motor drive with dead-time insertion + Button-based direction control + LED status indicator
+</div>
+
+<h2>📋 Example Summary</h2>
+<p>This example demonstrates a complete encoder motor control system that combines:</p>
+<ul>
+<li><strong>QEI Position Feedback:</strong> Reads quadrature encoder signals to track motor position and direction using TIMG8 peripheral</li>
+<li><strong>PWM Motor Drive:</strong> Generates center-aligned PWM with dead-time insertion for H-bridge motor control using TIMA0 peripheral</li>
+<li><strong>Direction Control:</strong> Toggles motor rotation direction via button press with debouncing</li>
+<li><strong>Status Indication:</strong> LED shows current rotation direction (ON = forward, OFF = reverse)</li>
+</ul>
+
+<p>The device operates in low-power mode and uses interrupt-driven architecture for efficient operation.</p>
+
+<h2>🔌 Peripherals &amp; Pin Assignments</h2>
+<table>
+<thead>
+<tr>
+<th>Peripheral</th>
+<th>Pin</th>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TIMG8 (QEI)</strong></td>
+<td>PA29</td>
+<td>Capture/Compare Pin 0</td>
+<td>Encoder Phase A input</td>
+</tr>
+<tr>
+<td><strong>TIMG8 (QEI)</strong></td>
+<td>PA30</td>
+<td>Capture/Compare Pin 1</td>
+<td>Encoder Phase B input</td>
+</tr>
+<tr>
+<td><strong>TIMA0 (PWM)</strong></td>
+<td>PA8</td>
+<td>PWM Channel 0</td>
+<td>Motor forward drive (high-side)</td>
+</tr>
+<tr>
+<td><strong>TIMA0 (PWM)</strong></td>
+<td>PA22</td>
+<td>PWM Channel 0 Complement</td>
+<td>Motor forward drive (low-side)</td>
+</tr>
+<tr>
+<td><strong>TIMA0 (PWM)</strong></td>
+<td>PB9</td>
+<td>PWM Channel 1</td>
+<td>Motor reverse drive (high-side)</td>
+</tr>
+<tr>
+<td><strong>TIMA0 (PWM)</strong></td>
+<td>PA25</td>
+<td>PWM Channel 1 Complement</td>
+<td>Motor reverse drive (low-side)</td>
+</tr>
+<tr>
+<td><strong>GPIOA</strong></td>
+<td>PA0</td>
+<td>Digital Output</td>
+<td>LED indicator (direction status)</td>
+</tr>
+<tr>
+<td><strong>GPIOA</strong></td>
+<td>PA1</td>
+<td>Digital Input</td>
+<td>Button input (direction toggle, active-low)</td>
+</tr>
+<tr>
+<td><strong>DEBUGSS</strong></td>
+<td>PA19/PA20</td>
+<td>SWDIO/SWCLK</td>
+<td>Debug interface</td>
+</tr>
+</tbody>
+</table>
+
+<h2>⚙️ Hardware Configuration</h2>
+
+<h3>Encoder Connection (QEI Interface)</h3>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>MCU Pin</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Phase A</td>
+<td>PA29 (TIMG8_CCP0)</td>
+<td>Quadrature encoder A-phase input</td>
+</tr>
+<tr>
+<td>Phase B</td>
+<td>PA30 (TIMG8_CCP1)</td>
+<td>Quadrature encoder B-phase input</td>
+</tr>
+</tbody>
+</table>
+<p><em>Note: Use shielded cable for encoder signals to minimize noise interference.</em></p>
+
+<h3>H-Bridge Motor Driver (PWM Outputs)</h3>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>MCU Pin</th>
+<th>H-Bridge Connection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PWM0+</td>
+<td>PA8</td>
+<td>H-Bridge IN1 (forward high-side)</td>
+</tr>
+<tr>
+<td>PWM0-</td>
+<td>PA22</td>
+<td>H-Bridge IN2 (forward low-side / complement)</td>
+</tr>
+<tr>
+<td>PWM1+</td>
+<td>PB9</td>
+<td>H-Bridge IN3 (reverse high-side)</td>
+</tr>
+<tr>
+<td>PWM1-</td>
+<td>PA25</td>
+<td>H-Bridge IN4 (reverse low-side / complement)</td>
+</tr>
+</tbody>
+</table>
+
+<div class="warning">
+<strong>⚠️ Safety Note:</strong> The dead-time insertion (200 clock cycles ≈ 6.25μs @ 32MHz) prevents shoot-through in H-bridge configuration. Ensure proper power supply decoupling and verify MOSFET gate driver compatibility.
+</div>
+
+<h2>🎮 Operation &amp; Control Logic</h2>
+
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Motor Behavior</th>
+<th>LED Status</th>
+<th>PWM Configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>System Power-On</strong></td>
+<td>Starts rotating FORWARD</td>
+<td><span style="color:green">● ON</span></td>
+<td>CCP0 = 50%, CCP1 = 0%</td>
+</tr>
+<tr>
+<td><strong>Button Press (1st)</strong></td>
+<td>Switches to REVERSE</td>
+<td><span style="color:red">○ OFF</span></td>
+<td>CCP0 = 0%, CCP1 = 50%</td>
+</tr>
+<tr>
+<td><strong>Button Press (2nd)</strong></td>
+<td>Switches back to FORWARD</td>
+<td><span style="color:green">● ON</span></td>
+<td>CCP0 = 50%, CCP1 = 0%</td>
+</tr>
+<tr>
+<td><strong>Button Hold</strong></td>
+<td>No change (debounce protection)</td>
+<td>Current state maintained</td>
+<td>No change</td>
+</tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>💡 Control Flow:</strong> Button press → GPIO interrupt → Set flag → Main loop detects flag → Stop PWM → Update duty cycle → Restart PWM → Clear flag
+</div>
+
+<h2>📊 Technical Parameters</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CPU Clock</strong></td>
+<td>32 MHz</td>
+<td>Main system clock (BUSCLK)</td>
+</tr>
+<tr>
+<td><strong>QEI Peripheral</strong></td>
+<td>TIMG8</td>
+<td>TimerG in QEI mode</td>
+</tr>
+<tr>
+<td><strong>PWM Peripheral</strong></td>
+<td>TIMA0</td>
+<td>TimerA in center-aligned PWM mode</td>
+</tr>
+<tr>
+<td><strong>PWM Frequency</strong></td>
+<td>~125 Hz</td>
+<td>32MHz / 256 prescaler / 100000 period</td>
+</tr>
+<tr>
+<td><strong>Dead-Time</strong></td>
+<td>200 ticks (~6.25μs)</td>
+<td>Prevents H-bridge shoot-through</td>
+</tr>
+<tr>
+<td><strong>Default Duty Cycle</strong></td>
+<td>50%</td>
+<td>50000/100000 counts</td>
+</tr>
+<tr>
+<td><strong>Encoder Resolution</strong></td>
+<td>16-bit (65535 max)</td>
+<td>4× quadrature decoding</td>
+</tr>
+<tr>
+<td><strong>Button Debounce</strong></td>
+<td>100 ms</td>
+<td>Software debounce delay</td>
+</tr>
+<tr>
+<td><strong>Power Mode</strong></td>
+<td>SLEEP0</td>
+<td>Low-power operation with WFI</td>
+</tr>
+</tbody>
+</table>
+
+<h2>🛠️ BoosterPacks &amp; Board Resources</h2>
+<p>Visit <a href="https://www.ti.com/tool/LP-MSPM0G3507"><strong>LP-MSPM0G3507</strong></a> LaunchPad information including user guide and hardware files.</p>
+
+<table>
+<thead>
+<tr>
+<th>Pin</th>
+<th>Peripheral</th>
+<th>Function</th>
+<th>LaunchPad Pin</th>
+<th>Jumper Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PA0</td>
+<td>GPIOA</td>
+<td>USER_LED_1</td>
+<td>J27_9</td>
+<td><ul><li>Connect to LED1: <code>J4 ON</code></li><li>Disconnect: <code>J4 OFF</code></li></ul></td>
+</tr>
+<tr>
+<td>PA1</td>
+<td>GPIOA</td>
+<td>USER_BUTTON_1</td>
+<td>User button S1</td>
+<td>On-board push button (active-low)</td>
+</tr>
+<tr>
+<td>PA29</td>
+<td>TIMG8</td>
+<td>CCP0</td>
+<td>J12_1</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>PA30</td>
+<td>TIMG8</td>
+<td>CCP1</td>
+<td>J12_2</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>PA8</td>
+<td>TIMA0</td>
+<td>CCP0</td>
+<td>J13_1</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>PA22</td>
+<td>TIMA0</td>
+<td>CCP0_CMPL</td>
+<td>J21_1</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>PB9</td>
+<td>TIMA0</td>
+<td>CCP1</td>
+<td>J11_3</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>PA25</td>
+<td>TIMA0</td>
+<td>CCP1_CMPL</td>
+<td>J23_1</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td>PA20</td>
+<td>DEBUGSS</td>
+<td>SWCLK</td>
+<td>N/A</td>
+<td><ul><li>Debug: <code>J101 15:16 ON</code></li><li>App use: <code>J101 15:16 OFF</code></li></ul></td>
+</tr>
+<tr>
+<td>PA19</td>
+<td>DEBUGSS</td>
+<td>SWDIO</td>
+<td>N/A</td>
+<td><ul><li>Debug: <code>J101 13:14 ON</code></li><li>App use: <code>J101 13:14 OFF</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+<h2>💻 Software Architecture</h2>
+
+<h3>Interrupt Service Routines</h3>
+<ol>
+<li><strong>QEI_0_INST_IRQHandler:</strong> Triggered on direction change event
+   <ul>
+   <li>Updates encoder position counter based on rotation direction</li>
+   <li>Increment position for clockwise (UP) direction</li>
+   <li>Decrement position for counter-clockwise (DOWN) direction</li>
+   </ul>
+</li>
+<li><strong>GPIO_BUTTONS_IRQHandler:</strong> Triggered on falling edge (button press)
+   <ul>
+   <li>Sets buttonPressed flag for main loop processing</li>
+   <li>Implements hardware-level debouncing</li>
+   </ul>
+</li>
+</ol>
+
+<h3>Main Loop Processing</h3>
+<pre><code>while(1) {
+    if (buttonPressed) {
+        // 1. Toggle direction flag
+        motorDirection = -motorDirection;
+        
+        // 2. Stop PWM safely
+        DL_TimerA_stopCounter(PWM_0_INST);
+        
+        // 3. Update duty cycle based on new direction
+        if (motorDirection == 1) {  // Forward
+            DL_TimerA_setCompareValue(PWM_0_INST, CC_0_INDEX, 50000);  // 50%
+            DL_TimerA_setCompareValue(PWM_0_INST, CC_1_INDEX, 0);      // 0%
+            DL_GPIO_setPins(GPIO_LEDS_PORT, USER_LED_1_PIN);           // LED ON
+        } else {                     // Reverse
+            DL_TimerA_setCompareValue(PWM_0_INST, CC_0_INDEX, 0);      // 0%
+            DL_TimerA_setCompareValue(PWM_0_INST, CC_1_INDEX, 50000);  // 50%
+            DL_GPIO_clearPins(GPIO_LEDS_PORT, USER_LED_1_PIN);         // LED OFF
+        }
+        
+        // 4. Restart PWM with new settings
+        DL_TimerA_startCounter(PWM_0_INST);
+        
+        // 5. Clear flag and apply debounce delay
+        buttonPressed = false;
+        delay_cycles(CPUCLK_FREQ / 100);  // 100ms debounce
+    }
+    
+    __WFI();  // Enter low-power wait-for-interrupt
+}</code></pre>
+
+<h2>🔧 Customization Guide</h2>
+
+<h3>Adjust Motor Speed</h3>
+<p>Edit the duty cycle values in <code>encoder_motor_control.c</code>:</p>
+<pre><code>// Current: 50% speed (50000/100000)
+DL_TimerA_setCompareValue(PWM_0_INST, CC_0_INDEX, 50000);
+
+// Faster: 80% speed
+DL_TimerA_setCompareValue(PWM_0_INST, CC_0_INDEX, 80000);
+
+// Slower: 30% speed  
+DL_TimerA_setCompareValue(PWM_0_INST, CC_0_INDEX, 30000);
+</code></pre>
+
+<h3>Modify Dead-Time</h3>
+<p>Update dead-time value in SysConfig or <code>ti_msp_dl_config.c</code>:</p>
+<pre><code>// Current: 200 ticks (~6.25μs at 32MHz)
+DL_TimerA_setDeadTime(PWM_0_INST, 200, ...);
+
+// For faster MOSFETs: 100 ticks (~3.125μs)
+DL_TimerA_setDeadTime(PWM_0_INST, 100, ...);
+
+// For slower MOSFETs: 300 ticks (~9.375μs)
+DL_TimerA_setDeadTime(PWM_0_INST, 300, ...);
+</code></pre>
+
+<h3>Change PWM Frequency</h3>
+<p>Modify period value in initialization:</p>
+<pre><code>// Current: ~125 Hz (period=100000, prescaler=256)
+DL_TimerA_configPWMMode(..., 100000);
+
+// Higher frequency: ~1 kHz (period=12500)
+DL_TimerA_configPWMMode(..., 12500);
+
+// Lower frequency: ~62.5 Hz (period=200000)
+DL_TimerA_configPWMMode(..., 200000);
+</code></pre>
+
+<h2>📁 Project Structure</h2>
+<p>This example follows TI's standard SDK project structure for seamless integration with CCS/IAR/Keil IDEs:</p>
+
+<pre><code>encoder_motor_control/
+├── encoder_motor_control.c          ← Main application code
+├── ti_msp_dl_config.h                ← Auto-generated config header
+├── ti_msp_dl_config.c                ← Auto-generated config implementation  
+├── encoder_motor_control.syscfg      ← SysConfig graphical configuration
+├── README.md                         ← Detailed documentation
+├── README.html                       ← This HTML documentation
+│
+├── gcc/                              ← GNU ARM Embedded Toolchain
+│   ├── makefile                      ← Build script
+│   ├── device_linker.lds             ← Linker script
+│   └── *.projectspec                 ← CCS project specification
+│
+├── iar/                              ← IAR Embedded Workbench
+│   ├── makefile                      ← Build script
+│   ├── mspm0g3507.icf                ← IAR linker configuration
+│   ├── startup_mspm0g350x_iar.c      ← Startup code
+│   └── *.ewp/*.ewd                   ← IAR project files
+│
+├── keil/                             ← MDK-ARM (Keil)
+│   ├── mspm0g3507.sct                ← Scatter file
+│   ├── startup_mspm0g350x_uvision.s  ← Assembly startup
+│   └── *.uvprojx/*.uvoptx            ← Keil project files
+│
+└── ticlang/                          ← TI ARM CLANG Compiler
+    ├── makefile                      ← Build script
+    ├── device_linker.cmd             ← Linker command file
+    └── *.projectspec                 ← CCS project specification
+</code></pre>
+
+<h2>🚀 Getting Started</h2>
+
+<ol>
+<li><strong>Hardware Setup:</strong>
+   <ul>
+   <li>Connect quadrature encoder to PA29 (A-phase) and PA30 (B-phase)</li>
+   <li>Connect H-bridge motor driver to PWM output pins (PA8, PA22, PB9, PA25)</li>
+   <li>Connect LED to PA0 (or use on-board LED1)</li>
+   <li>Connect push button to PA1 (active-low with internal pull-up)</li>
+   <li>Provide appropriate power supply for H-bridge and motor</li>
+   </ul>
+</li>
+<li>
+<li><strong>Software Build:</strong>
+   <ul>
+   <li><strong>Code Composer Studio (CCS):</strong> Open folder as CCS project → Build → Debug → Run</li>
+   <li><strong>IAR EWARM:</strong> Open .ewp file → Make → Download and Debug</li>
+   <li><strong>Keil MDK:</strong> Open .uvprojx → Build → Download</li>
+   <li><strong>Command Line:</strong> Navigate to gcc/ or ticlang/ directory → <code>make</code></li>
+   </ul>
+</li>
+<li>
+<li><strong>Testing:</strong>
+   <ol>
+   <li>Power on the system - motor should start rotating forward (LED ON)</li>
+   <li>Press the button once - motor reverses direction (LED OFF)</li>
+   <li>Press again - returns to forward rotation</li>
+   <li>Observe encoder position tracking via debugger variables</li>
+   </ol>
+</li>
+</ol>
+
+<h2>⚠️ Important Notes &amp; Safety</h2>
+
+<div class="warning">
+<strong>Electrical Safety:</strong>
+<ul>
+<li>Ensure proper isolation between MCU logic (3.3V) and motor power supply</li>
+<li>Verify H-bridge can handle motor stall current (typically 2-10× rated current)</li>
+<li>Add flyback diodes across motor terminals for inductive kickback protection</li>
+<li>Use adequate PCB traces or wires for high-current paths</li>
+</ul>
+</div>
+
+<div class="note">
+<strong>Signal Integrity:</strong>
+<ul>
+<li>Use twisted-pair or shielded cables for encoder signals</li>
+<li>Add RC filters (e.g., 1kΩ + 100nF) on encoder inputs if experiencing noise</li>
+<li>Keep PWM traces short and away from sensitive analog signals</li>
+<li>Consider adding optocouplers for noisy industrial environments</li>
+</ul>
+</div>
+
+<div class="note">
+<strong>Low-Power Optimization:</strong>
+<ul>
+<li>The example uses WFI (Wait For Interrupt) for minimal power consumption</li>
+<li>All unused pins should be configured as GPIO outputs low or inputs with pull-up/down</li>
+<li>Consider using SysConfig's "Configure Unused Pins" feature for production</li>
+</ul>
+</div>
+
+<h2>🔄 Device Migration</h2>
+<p>This project was developed for <strong>LP-MSPM0G3507</strong>. To migrate to other MSPM0 devices:</p>
+<ul>
+<li>Visit the <a href="https://software-dl.ti.com/msp430/esd/MSPM0-SDK/latest/docs/english/tools/ccs_ide_guide/doc_guide/doc_guide-srcs/ccs_ide_guide.html#sysconfig-project-migration">CCS User's Guide</a> for migration instructions</li>
+<li>Update pin assignments in SysConfig (.syscfg file) for target device package</li>
+<li>Verify peripheral availability (TIMG8, TIMA0 may differ on other devices)</li>
+<li>Adjust memory regions in linker scripts if Flash/RAM sizes differ</li>
+</ul>
+
+<h2>📞 Support &amp; Resources</h2>
+<ul>
+<li><strong>TI DriverLib Documentation:</strong> API reference in SDK installation</li>
+<li><strong>E2E Forum:</strong> <a href="https://e2e.ti.com/">https://e2e.ti.com/</a> - Community support</li>
+<li><strong>Technical Docs:</strong> <a href="https://www.ti.com/lit/slau873">LP-MSPM0G3507 User's Guide</a></li>
+<li><strong>SysConfig Tool:</strong> Integrated graphical configuration environment</li>
+</ul>
+
+<hr/>
+<p style="text-align:center; color:#666; font-size:0.9em;">
+<strong>Copyright © 2024 Texas Instruments Incorporated</strong> | 
+Based on TI DriverLib Examples | 
+BSD 3-Clause License
+</p>
+
+</body>
+</html>
